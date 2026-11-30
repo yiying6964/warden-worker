@@ -7,11 +7,31 @@ use crate::BaseUrl;
 
 /// Get the disable_user_registration setting from environment variable.
 /// Defaults to true if not set. Only "false" will disable it.
-fn get_disable_user_registration(env: &Env) -> bool {
-    env.var("DISABLE_USER_REGISTRATION")
-        .ok()
-        .map(|v| v.to_string().to_lowercase() != "false")
-        .unwrap_or(true)
+pub(super) fn get_disable_user_registration(env: &Env) -> bool {
+    registration_disabled(
+        env.var("DISABLE_USER_REGISTRATION")
+            .ok()
+            .map(|v| v.to_string())
+            .as_deref(),
+    )
+}
+
+fn registration_disabled(value: Option<&str>) -> bool {
+    !value.is_some_and(|v| v.eq_ignore_ascii_case("false"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::registration_disabled;
+
+    #[test]
+    fn registration_is_closed_unless_explicitly_enabled() {
+        for value in [None, Some(""), Some("true"), Some("0"), Some("invalid")] {
+            assert!(registration_disabled(value));
+        }
+        assert!(!registration_disabled(Some("false")));
+        assert!(!registration_disabled(Some("FALSE")));
+    }
 }
 
 #[worker::send]

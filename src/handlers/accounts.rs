@@ -207,6 +207,13 @@ pub async fn register(
     )
     .await?;
 
+    // The UI flag must also protect the registration API.
+    if super::config::get_disable_user_registration(&env) {
+        return Err(AppError::Unauthorized(
+            "Registration is disabled".to_string(),
+        ));
+    }
+
     if !payload.has_valid_compat_format() {
         return Err(AppError::api_json(
             StatusCode::UNPROCESSABLE_ENTITY,
