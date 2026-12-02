@@ -47,6 +47,14 @@ pub fn api_router(env: Env) -> Router {
         .route("/api/accounts/kdf", post(accounts::post_kdf))
         // Change password
         .route("/api/accounts/password", post(accounts::post_password))
+        .route(
+            "/api/accounts/email-token",
+            post(crate::handlers::email_change::request_token),
+        )
+        .route(
+            "/api/accounts/email",
+            post(crate::handlers::email_change::change_email),
+        )
         // Log out all sessions via security stamp rotation
         .route("/api/accounts/security-stamp", post(accounts::post_sstamp))
         // Rotate encryption keys

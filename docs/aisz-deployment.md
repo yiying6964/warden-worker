@@ -18,6 +18,38 @@ Locally generated credentials are stored under the sibling `.private` directory 
 
 ## Recovery and limitations
 
+### Operator-approved login email changes
+
+`POST /api/accounts/email-token` and `/api/accounts/email` support the pinned
+Web Vault's email-change flow without enabling an outbound email service.
+The first endpoint validates approval and the current master password; it does
+not send mail. The UI locale override explains that the operator supplies the code.
+
+The `EMAIL_CHANGE_GRANT` Worker secret is a JSON object containing `user_id`,
+`old_email`, `new_email`, `security_stamp`, Unix-seconds `expires_at`, and
+`token_sha256` (lowercase SHA-256 hex of a random code with at least 128 bits).
+Provision only after explicit owner approval and deliver the code separately.
+No grant means fail closed. Match both email addresses in normalized lowercase.
+Bind the grant to the current security stamp, give it a short expiry, and delete
+it after completion. A password change or logout-all invalidates the grant.
+
+The client keeps the master password and user key, derives authentication using
+the new email salt, and rewraps the user key. A single conditional SQL update
+changes email, verifier, wrapped key and security stamp together. Concurrent
+changes and code replay fail; existing vault ciphertext and user ID stay intact.
+This is operator approval, NOT proof of destination email ownership; the email
+verified flag is reset. Registration remains closed. Update the registration
+allowlist separately if the owner's login email changes.
+
+Before authorizing a real change, take an encrypted backup and record item counts
+and ciphertext digests. Afterward sign in with the new email and the SAME master
+password, verify existing entries/TOTP decrypt, compare ciphertext digests, and
+remove the grant. Never restore just the old email without its matching verifier
+and wrapped key. Existing password-protected exports remain independently usable.
+
+Checks: `cargo test --locked --lib`, `cargo fmt -- --check`, and
+`node --test scripts/email-change.test.mjs`.
+
 Use the Web Vault's password-protected encrypted JSON export for a portable backup. Keep the export and its password outside this Cloudflare account and outside the only device holding the live vault.
 For a full server backup, follow `db-backup-recovery.md` and export D1 with a suitable credential. D1 includes unencrypted account metadata; encrypt database exports before storing them externally. No external backup destination has been configured yet.
 

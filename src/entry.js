@@ -92,6 +92,8 @@ const HEAVY_DO_ROUTE_METHODS = new Map([
 
   // Password/KDF changes
   ["/api/accounts/password", new Set(["POST"])],
+  ["/api/accounts/email-token", new Set(["POST"])],
+  ["/api/accounts/email", new Set(["POST"])],
   ["/api/accounts/kdf", new Set(["POST"])],
 
   // Dangerous ops requiring password verification

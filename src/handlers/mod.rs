@@ -5,6 +5,7 @@ pub mod ciphers;
 pub mod config;
 pub mod devices;
 pub mod domains;
+pub mod email_change;
 pub mod emergency_access;
 pub mod folders;
 pub mod identity;
